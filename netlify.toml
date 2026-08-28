@@ -1,0 +1,8 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# Social preview bot handler
+[[edge_functions]]
+  function = "movie-preview"
+  path = "/*"

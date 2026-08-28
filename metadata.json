@@ -1,0 +1,6 @@
+{
+  "name": "CinemaHouse",
+  "description": "High-performance movie discovery, multi-server HD streaming, and download platform with infinity pagination, language discovery, and responsive UI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
