@@ -210,202 +210,88 @@ function showSubPage(id) {
   }
 }
 
-// Source name → friendly badge label
-const SOURCE_BADGE = {
-  UHDMovies:   { label: 'UHD Movies',   color: '#7c3aed' },
-  Bollyflix:   { label: 'Bollyflix',    color: '#e11d48' },
-  VegaMovies:  { label: 'Vega Movies',  color: '#0284c7' },
-  MoviesDrive: { label: 'Movies Drive', color: '#16a34a' },
-  HDHub4u:     { label: 'HDHub4u',      color: '#d97706' },
-  UHMovies:    { label: 'UH Movies',    color: '#0891b2' },
-  Showbox:     { label: 'Showbox',      color: '#9333ea' },
-};
+export function showServerPage(movieId, qualityIndex, movieData, onBackToDownload, onGoHome, onOpenEmbed) {
+  const pg = document.getElementById('pgServer');
+  if (!pg) return;
+  showSubPage('pgServer');
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  const q = DOWNLOAD_QUALITIES[qualityIndex] || { label: '' };
+  const title = (movieData && movieData.title) || '';
+  const year = movieData && movieData.release_date ? movieData.release_date.slice(0, 4) : '';
+  const bgInit = movieData && movieData.backdrop_path ? IMG_W780 + movieData.backdrop_path : '';
+  const originalLang = movieData && movieData.original_language ? (LANG_NAMES[movieData.original_language] || movieData.original_language.toUpperCase()) : '';
+  const spokenLangs = (movieData && Array.isArray(movieData.spoken_languages) ? movieData.spoken_languages : [])
+    .map(l => l.english_name || LANG_NAMES[l.iso_639_1] || l.name)
+    .filter(Boolean);
+  const serverLanguages = [...new Set([...(originalLang ? [originalLang] : []), ...spokenLangs, 'Hindi', 'Bengali'])].slice(0, 5);
+  const serverLanguageText = serverLanguages.join(' · ') || 'Multi Audio';
 
-function _srvHeroHtml(bgInit, title, year) {
-  return `
+  pg.innerHTML = `
     <div class="dl-poster-hero" id="srvHero">
       ${bgInit ? `<div class="dl-poster-hero-bg" style="background-image:url('${bgInit}')"></div>` : ''}
       <div class="dl-hero-nav">
-        <button class="dl-poster-hero-home" id="srvHome" aria-label="Home">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-            <polyline points="9 22 9 12 15 12 15 22"/>
-          </svg>
-        </button>
+        <button class="dl-poster-hero-home" id="srvHome" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></button>
       </div>
       <button class="dl-poster-hero-back dl-hero-back-right" id="srvBack" aria-label="Back">${dlIco('back', '')}</button>
       <div class="dl-logo-wrap-hero" id="srvLogoWrap">
         <div class="dl-title-text">${title}</div>
         ${year ? `<div class="dl-title-year">${year}</div>` : ''}
       </div>
-    </div>`;
-}
-
-function _renderDlSources(sources, listEl) {
-  // sources = array of { name, pageUrl, count }
-  const working = sources.filter(s => s.pageUrl);
-  if (!working.length) {
-    listEl.innerHTML = `
-      <div style="text-align:center;padding:2rem 1rem;color:var(--c-muted,#888);">
-        <div style="font-size:2rem;margin-bottom:.5rem;">😕</div>
-        <div style="font-size:.95rem;">No download links found right now.<br>Please try again later.</div>
-      </div>`;
-    return;
-  }
-
-  listEl.innerHTML = working.map((s, i) => {
-    const badge = SOURCE_BADGE[s.name] || { label: s.name, color: '#475569' };
-    const countTxt = s.count > 0 ? `${s.count} file${s.count > 1 ? 's' : ''}` : 'Available';
-    return `
-      <div class="dl-opt-row dl-server-row" id="dlsrc-${i}" style="cursor:pointer;">
-        <div class="dl-opt-num" style="flex:0 0 auto;">${i + 1}/</div>
-        <div style="flex:1;display:flex;align-items:center;gap:.55rem;min-width:0;">
-          ${dlIco('download', '')}
-          <span style="
-            display:inline-block;
-            background:${badge.color}22;
-            color:${badge.color};
-            border:1px solid ${badge.color}55;
-            border-radius:6px;
-            font-size:.78rem;
-            font-weight:700;
-            padding:2px 8px;
-            white-space:nowrap;
-          ">${badge.label}</span>
-        </div>
-        <div class="dl-opt-text" style="flex:0 0 auto;text-align:right;">
-          <div class="dl-opt-label" style="font-size:.8rem;opacity:.75;">${countTxt}</div>
-        </div>
-      </div>`;
-  }).join('');
-
-  working.forEach((s, i) => {
-    const row = document.getElementById('dlsrc-' + i);
-    if (row) {
-      row.onclick = () => {
-        window.open(s.pageUrl, '_blank', 'noopener,noreferrer');
-      };
-    }
-  });
-}
-
-export function showServerPage(movieId, qualityIndex, movieData, onBackToDownload, onGoHome, onOpenEmbed) {
-  const pg = document.getElementById('pgServer');
-  if (!pg) return;
-  showSubPage('pgServer');
-  window.scrollTo({ top: 0, behavior: 'instant' });
-
-  const q     = DOWNLOAD_QUALITIES[qualityIndex] || { label: '' };
-  const title = (movieData && movieData.title) || '';
-  const year  = movieData && movieData.release_date ? movieData.release_date.slice(0, 4) : '';
-  const bgInit = movieData && movieData.backdrop_path ? IMG_W780 + movieData.backdrop_path : '';
-
-  pg.innerHTML = `
-    ${_srvHeroHtml(bgInit, title, year)}
+    </div>
     <div class="dl-opt-sheet dl-server-simple">
       <div class="dl-server-heading">
-        <div class="dl-opt-header-title">Choose Download Source</div>
-        <div class="dl-opt-header-sub">${q.label ? q.label + ' • ' : ''}Click any source to open download page</div>
+        <div class="dl-opt-header-title">Choose Download Option</div>
+        <div class="dl-opt-header-sub">Multiple fast &amp; direct servers</div>
       </div>
-      <div class="dl-opt-list" id="dlSrcList">
-        <div style="text-align:center;padding:2.5rem 1rem;color:var(--c-muted,#888);">
-          <div class="embed-spinner" style="margin:0 auto .75rem;"></div>
-          <div style="font-size:.9rem;">Finding download sources…</div>
-        </div>
+
+      <div class="dl-server-table-head" aria-hidden="true">
+        <span style="flex: 0 0 auto;">Option <span class="dl-head-arrow">↓</span></span>
+        <span style="flex: 1;"></span>
+        <span style="flex: 0 0 auto;">Language</span>
       </div>
-      <div class="dl-server-hint" id="dlSrcHint" style="display:none;">
-        Click a source to visit its download page. If one link doesn't work, try another.
+
+      <div class="dl-live-server-title">Live Download Links</div>
+      <div class="dl-opt-list" id="redflixDownloadList">
+        <div class="dl-server-loading">Loading available download links…</div>
       </div>
+
+      <div class="dl-live-server-title dl-live-server-title-alt">Other Servers</div>
+      <div class="dl-opt-list">
+        ${DL_SERVERS.map((s, i) => `
+          <div class="dl-opt-row dl-server-row" id="srv-${i}">
+            <div class="dl-opt-num" style="flex: 0 0 auto;">${i + 1}/</div>
+            <div class="dl-opt-dlbtn" style="flex: 1;">${dlIco('download', '')}Download</div>
+            <div class="dl-opt-text" style="flex: 0 0 auto;">
+              <div class="dl-opt-label">${serverLanguageText}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="dl-server-hint">Choose any available option. If one is unavailable, try another server.</div>
     </div>
   `;
 
-  // Back / Home buttons
   document.getElementById('srvBack').onclick = onBackToDownload;
   document.getElementById('srvHome').onclick = () => {
+    // Card click er moto: new tab e home page, current tab e ad
     const _homeUrl = location.origin + location.pathname;
     window.open(_homeUrl, '_blank');
     setTimeout(() => { location.href = nextAd(); }, 80);
   };
 
-  // ── Fetch from Netlify Function (/.netlify/functions/download) ──────────
-  // This function proxies redflix.club server-side so no CORS issue.
+  // Existing server flow stays unchanged.
+  DL_SERVERS.forEach((s, i) => {
+    const btn = document.getElementById('srv-' + i);
+    if (btn) {
+      btn.onclick = () => onOpenEmbed(s.url(movieId), s.name, title, movieId, qualityIndex, movieData);
+    }
+  });
 
-  const _API = `/.netlify/functions/download?id=${encodeURIComponent(movieId)}&type=movie`;
-
-  function _showDlError(msg) {
-    const listEl = document.getElementById('dlSrcList');
-    if (!listEl) return;
-    listEl.innerHTML = `
-      <div style="text-align:center;padding:2rem 1rem;color:var(--c-muted,#888);">
-        <div style="font-size:2rem;margin-bottom:.5rem;">⚠️</div>
-        <div style="font-size:.95rem;margin-bottom:.35rem;">কোনো ডাউনলোড লিঙ্ক পাওয়া যায়নি।</div>
-        <div style="font-size:.72rem;opacity:.5;margin-bottom:.9rem;">${msg || ''}</div>
-        <button id="dlRetryBtn" style="
-          background:var(--c-accent,#e50914);
-          color:#fff;border:none;border-radius:8px;
-          padding:.5rem 1.4rem;font-size:.9rem;cursor:pointer;font-weight:600;">Retry</button>
-      </div>`;
-    const retryBtn = document.getElementById('dlRetryBtn');
-    if (retryBtn) retryBtn.onclick = () => showServerPage(movieId, qualityIndex, movieData, onBackToDownload, onGoHome, onOpenEmbed);
-  }
-
-  fetch(_API)
-    .then(r => { if (!r.ok) throw new Error('Server error ' + r.status); return r.json(); })
-    .then(data => {
-      const listEl = document.getElementById('dlSrcList');
-      const hintEl = document.getElementById('dlSrcHint');
-      if (!listEl) return;
-
-      // Response shape from brother's API:
-      // { ok, title, year, downloads: [{ quality, server, size, url }] }
-      const downloads = Array.isArray(data.downloads) ? data.downloads : [];
-
-      if (!downloads.length) {
-        _showDlError('এই মুভির কোনো লিঙ্ক এখন পাওয়া যাচ্ছে না।');
-        return;
-      }
-
-      listEl.innerHTML = downloads.map((item, i) => {
-        const quality = item.quality ? item.quality + 'p' : (item.label || 'HD');
-        const server  = item.server || item.name || ('Server ' + (i + 1));
-        const size    = item.size && item.size.trim() ? item.size : '';
-        const link    = item.url || item.pageUrl || item.link || '#';
-
-        // Quality color badge
-        const qNum = parseInt(quality) || 0;
-        const qColor = qNum >= 2160 ? '#7c3aed' : qNum >= 1080 ? '#0284c7' : qNum >= 720 ? '#16a34a' : '#d97706';
-
-        return `
-          <div class="dl-opt-row dl-server-row" id="dlitem-${i}" style="cursor:pointer;align-items:center;">
-            <div class="dl-opt-num" style="flex:0 0 auto;">${i + 1}/</div>
-            <div style="flex:1;display:flex;align-items:center;gap:.5rem;min-width:0;">
-              ${dlIco('download', '')}
-              <span style="
-                background:${qColor}22;color:${qColor};
-                border:1px solid ${qColor}55;border-radius:6px;
-                font-size:.78rem;font-weight:700;padding:2px 8px;white-space:nowrap;">
-                ${quality}
-              </span>
-              <span style="font-size:.8rem;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${server}</span>
-            </div>
-            <div style="flex:0 0 auto;text-align:right;">
-              ${size ? `<div style="font-size:.75rem;opacity:.6;">💾 ${size}</div>` : ''}
-            </div>
-          </div>`;
-      }).join('');
-
-      // Attach click → open download link in new tab
-      downloads.forEach((item, i) => {
-        const link = item.url || item.pageUrl || item.link || '#';
-        const row  = document.getElementById('dlitem-' + i);
-        if (row && link !== '#') {
-          row.onclick = () => window.open(link, '_blank', 'noopener,noreferrer');
-        }
-      });
-
-      if (hintEl) hintEl.style.display = '';
-    })
-    .catch(err => _showDlError(err && err.message ? err.message : String(err)));
+  // Load the additional download servers returned by the configured API proxy.
+  // The browser calls our own same-origin endpoint, so the upstream API's CORS
+  // policy does not break the download page.
+  loadLiveDownloadServers(movieId);
 
   // Fetch real PNG title logo
   tmdb(`/movie/${movieId}/images`, { include_image_language: `${ALL_LANG_CODES},null` })
@@ -423,6 +309,59 @@ export function showServerPage(movieId, qualityIndex, movieData, onBackToDownloa
       }
     })
     .catch(() => {});
+}
+
+function escapeDlText(value) {
+  return String(value ?? '').replace(/[&<>'"]/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+  })[ch]);
+}
+
+async function loadLiveDownloadServers(movieId) {
+  const list = document.getElementById('redflixDownloadList');
+  if (!list) return;
+
+  try {
+    const res = await fetch(`/api/redflix-download?type=movie&id=${encodeURIComponent(movieId)}`, {
+      headers: { Accept: 'application/json' }
+    });
+    if (!res.ok) throw new Error(`Download API returned ${res.status}`);
+
+    const data = await res.json();
+    const downloads = Array.isArray(data && data.downloads)
+      ? data.downloads.filter(item => item && typeof item.url === 'string' && /^https?:\/\//i.test(item.url))
+      : [];
+
+    if (!downloads.length) throw new Error('No download links returned');
+
+    list.innerHTML = downloads.map((item, index) => {
+      const server = escapeDlText(item.server || item.source || `Server ${index + 1}`);
+      const quality = escapeDlText(item.quality ? `${item.quality}${/^\d+$/.test(String(item.quality)) ? 'p' : ''}` : 'Available');
+      const size = escapeDlText(item.size || '');
+      const source = escapeDlText(item.source || '');
+      const meta = [quality, size, source].filter(Boolean).join(' · ');
+      return `
+        <button class="dl-opt-row dl-server-row dl-live-server-row" type="button" data-live-download="${index}">
+          <div class="dl-opt-num" style="flex:0 0 auto;">${index + 1}/</div>
+          <div class="dl-opt-dlbtn" style="flex:1;">${dlIco('download', '')}Download</div>
+          <div class="dl-opt-text" style="flex:0 0 auto;text-align:right;">
+            <div class="dl-opt-label">${server}</div>
+            ${meta ? `<div class="dl-live-meta">${meta}</div>` : ''}
+          </div>
+        </button>`;
+    }).join('');
+
+    downloads.forEach((item, index) => {
+      const row = list.querySelector(`[data-live-download="${index}"]`);
+      if (row) row.addEventListener('click', () => {
+        // Open the actual provider URL directly; do not put the long URL into the page.
+        window.open(item.url, '_blank', 'noopener,noreferrer');
+      });
+    });
+  } catch (err) {
+    list.innerHTML = `<div class="dl-server-unavailable">Live download links are temporarily unavailable. Please try the other servers below.</div>`;
+    console.warn('Live download links failed:', err);
+  }
 }
 
 export function showEmbedPage(url, serverName, movieTitle, movieId, qualityIndex, movieData, onBackToServer) {
